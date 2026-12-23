@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111815">
+    <title>Silo-Chute Rheostat — Grainworks Shift</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Grainworks home">
+          <span class="brand-mark" aria-hidden="true">▥</span>
+          <span>GRAINWORKS<span class="brand-light"> / 04</span></span>
+        </a>
+        <div class="topbar-actions">
+          <span class="sector-label"><span class="live-dot"></span><span id="shift-label">MILL 04 · LEVEL 01 · STARTER</span></span>
+          <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Disable sound effects" aria-pressed="true">SFX ON</button>
+        </div>
+      </header>
+
+      <section class="game-card" aria-label="Silo-Chute Rheostat game">
+        <div class="game-heading">
+          <div>
+            <p class="eyebrow">ELEVATOR CONTROL // LEVEL SELECT</p>
+            <h1>Silo-Chute <span>Rheostat</span></h1>
+          </div>
+          <p class="objective" id="level-objective">Learn exact rheostat alignment, keep transfer speeds synchronized, and hold safe flow for 15 seconds. No auger clogs in this room.</p>
+        </div>
+
+        <div class="level-select" role="group" aria-label="Select level">
+          <span class="level-select-label">LEVEL</span>
+          <button class="level-select-button" type="button" data-level-select="1" aria-pressed="true">01 <span>TUTORIAL</span></button>
+          <button class="level-select-button" type="button" data-level-select="2" aria-pressed="false" disabled>02 <span>HIGH PRESSURE</span></button>
+          <button class="level-select-button" type="button" data-level-select="3" aria-pressed="false" disabled>03 <span>ADVANCED CHAMBER</span></button>
+        </div>
+
+        <aside class="tutorial-guide" id="tutorial-guide" role="status" aria-live="polite">
+          STEP 1 · Select a line. − lowers Ω and speeds it up; + raises Ω and slows it down. Target: R 2 Ω / 120 px/s. Start with 12 moves; only exact matches refund one.
+        </aside>
+
+        <div class="hud" aria-label="Game status">
+          <div class="hud-stat">
+            <span class="hud-label">SAFE HOPPERS</span>
+            <span class="hud-value"><span id="safe-count">3</span><span class="hud-divider"> / </span>3</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">SPEED MATCHES</span>
+            <span class="hud-value"><span id="sync-count">1</span><span class="hud-divider"> / </span>3</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label" title="+100 per first exact line match, +10 per stable second, +500 for a completed level">SCORE</span>
+            <span class="hud-value" id="score">100</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">MOVES LEFT</span>
+            <span class="hud-value"><span id="moves-left">12</span><span class="hud-divider"> / </span><span id="move-budget">12</span></span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">TARGET SPEED</span>
+            <span class="hud-value" id="target-speed">120 px/s</span>
+            <span class="hud-subvalue" id="phase-display" hidden></span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">STABLE FOR</span>
+            <span class="hud-value"><span id="stable-time">00.0</span><span class="hud-divider"> / </span><span id="stable-target">15s</span></span>
+          </div>
+          <div class="hud-stat hud-clock">
+            <span class="hud-label">LEVEL TIME</span>
+            <span class="hud-value" id="timer">00:00</span>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <div class="level-progress">
+            <div class="level-progress-heading">
+              <span class="telemetry-label">LEVEL PROGRESS</span>
+              <span class="level-progress-value" id="level-progress-value">0%</span>
+            </div>
+            <div class="level-progress-track" id="level-progress-track" role="progressbar" aria-label="Level synchronization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="level-progress-fill" id="level-progress-fill"></span>
+            </div>
+          </div>
+          <div class="collision-monitor">
+            <span class="telemetry-label">TRANSFER STATUS</span>
+            <span class="collision-status" id="collision-status" data-state="warning" aria-live="polite">Checking transfer speeds</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="game" aria-label="Three-level terraced grain elevator game. Select rheostats with the mouse or keyboard; match the active level target and keep hopper levels safe."></canvas>
+          <div class="screen-message" id="screen-message" hidden>
+            <p class="message-kicker" id="message-kicker">LEVEL COMPLETE</p>
+            <h2 id="message-title">Speed synchronized.</h2>
+            <p id="message-copy">All three hoppers are running safely at the target speed.</p>
+            <div class="result-actions">
+              <button class="restart-button" id="restart" type="button"><span id="restart-label">Retry Level 1</span></button>
+              <button class="restart-button next-level-button" id="next-level" type="button" hidden><span id="next-level-label">Continue to Level 2</span> <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mouse-controls" role="group" aria-label="Live rheostat readings and mouse controls">
+          <div class="mouse-lane">
+            <button class="mouse-select" id="select-line-0" type="button" data-lane-select="0" aria-pressed="true">
+              <span class="mouse-line">LINE 01 · WEST BIN</span>
+              <span class="mouse-readings"><span class="mouse-resistance" id="resistance-readout-0">R 1 Ω</span><span class="mouse-speed" id="speed-readout-0">240 px/s</span><span class="mouse-target" id="target-readout-0">TARGET R 2 Ω · 120 px/s</span></span>
+            </button>
+            <div class="mouse-stepper">
+              <button class="mouse-adjust" type="button" data-lane-adjust="0" data-direction="-1" aria-label="Decrease west bin coil resistance and speed up the conveyor">−</button>
+              <button class="mouse-adjust" type="button" data-lane-adjust="0" data-direction="1" aria-label="Increase west bin coil resistance and slow down the conveyor">+</button>
+            </div>
+          </div>
+          <div class="mouse-lane">
+            <button class="mouse-select" id="select-line-1" type="button" data-lane-select="1" aria-pressed="false">
+              <span class="mouse-line">LINE 02 · MID BIN</span>
+              <span class="mouse-readings"><span class="mouse-resistance" id="resistance-readout-1">R 4 Ω</span><span class="mouse-speed" id="speed-readout-1">60 px/s</span><span class="mouse-target" id="target-readout-1">TARGET R 2 Ω · 120 px/s</span></span>
+            </button>
+            <div class="mouse-stepper">
+              <button class="mouse-adjust" type="button" data-lane-adjust="1" data-direction="-1" aria-label="Decrease mid bin coil resistance and speed up the conveyor">−</button>
+              <button class="mouse-adjust" type="button" data-lane-adjust="1" data-direction="1" aria-label="Increase mid bin coil resistance and slow down the conveyor">+</button>
+            </div>
+          </div>
+          <div class="mouse-lane">
+            <button class="mouse-select" id="select-line-2" type="button" data-lane-select="2" aria-pressed="false">
+              <span class="mouse-line">LINE 03 · EAST BIN</span>
+              <span class="mouse-readings"><span class="mouse-resistance" id="resistance-readout-2">R 2 Ω</span><span class="mouse-speed" id="speed-readout-2">120 px/s</span><span class="mouse-target" id="target-readout-2">TARGET R 2 Ω · 120 px/s</span></span>
+            </button>
+            <div class="mouse-stepper">
+              <button class="mouse-adjust" type="button" data-lane-adjust="2" data-direction="-1" aria-label="Decrease east bin coil resistance and speed up the conveyor">−</button>
+              <button class="mouse-adjust" type="button" data-lane-adjust="2" data-direction="1" aria-label="Increase east bin coil resistance and slow down the conveyor">+</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="game-footer">
+          <p class="live-status" id="live-status" aria-live="polite">Match every conveyor to exactly 120 px/s. + increases resistance; − decreases it.</p>
+          <div class="controls" aria-label="Controls">
+            <span><kbd>1–3</kbd> <span class="control-copy">SELECT LINE</span></span>
+            <span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd> <span class="control-copy">ADJUST Ω</span></span>
+            <span><kbd>SPACE</kbd> <span class="control-copy">PAUSE</span></span>
+            <span><kbd>R</kbd> <span class="control-copy">RESET</span></span>
+          </div>
+        </footer>
+      </section>
+
+      <p class="page-note">THREE LEVELS · EXACT-MATCH MOVE REFUNDS · INCREASING OBSTACLE DIFFICULTY <span>✦</span></p>
+    </main>
+  </body>
+</html>
